@@ -45,6 +45,9 @@ export default function CursoDetallePage() {
     const [comprando, setComprando] = useState(false);
     const [moduloAbierto, setModuloAbierto] = useState<number | null>(null);
     const [leccionBloqueada, setLeccionBloqueada] = useState<number | null>(null);
+    
+    // NUEVO: Estado para guardar los IDs de las lecciones vistas
+    const [leccionesVistas, setLeccionesVistas] = useState<Set<number>>(new Set());
 
     useEffect(() => {
         if (!id) return;
@@ -53,6 +56,25 @@ export default function CursoDetallePage() {
             .then(response => {
                 setCurso(response.data);
                 setLoading(false);
+
+                // NUEVO: Si está inscripto, pedimos el progreso
+                if (response.data.inscripto) {
+                    api.get(`/cursos/${id}/progreso`)
+                        .then(resProgreso => {
+                            // ESTO ES LO QUE VAMOS A MIRAR EN CONSOLA
+                            console.log("SHAPE PROGRESO:", resProgreso.data);
+                            
+                            // Asumimos un array. Puede que venga como [{leccion_id: 1, visto: true}] o [1, 2]
+                            // Lo mapeamos defensivamente:
+                            const data = resProgreso.data;
+                            const idsVistos = Array.isArray(data) 
+                                ? data.map((item: any) => item.leccion_id || item.id || item) 
+                                : [];
+                            
+                            setLeccionesVistas(new Set(idsVistos));
+                        })
+                        .catch(err => console.error('Error al cargar progreso:', err));
+                }
             })
             .catch(err => {
                 console.error('Error al cargar detalle del curso:', err);
@@ -103,7 +125,6 @@ export default function CursoDetallePage() {
 
     const handleLeccionClick = (leccionId: number) => {
         if (curso?.inscripto) {
-            // CORREGIDO: Ahora apunta a la ruta dinámica nueva
             router.push(`/lecciones/${leccionId}`);
         } else {
             setLeccionBloqueada(leccionId);
@@ -185,23 +206,30 @@ export default function CursoDetallePage() {
                                         </span>
                                     </button>
 
-                                    {/* Lecciones (siempre visibles al expandir el módulo) */}
+                                    {/* Lecciones */}
                                     {moduloAbierto === modulo.id && (
                                         <div className="bg-ehl-medium">
-                                            {modulo.lecciones.map((leccion) => (
-                                                <button
-                                                    key={leccion.id}
-                                                    onClick={() => handleLeccionClick(leccion.id)}
-                                                    className="w-full border-t border-white/20 px-6 py-4 flex items-center justify-between hover:bg-ehl-dark/50 transition text-left"
-                                                >
-                                                    <span className="font-montserrat text-white">
-                                                        {leccion.titulo}
-                                                    </span>
-                                                    <span className="font-montserrat text-sm text-white/70 uppercase">
-                                                        {curso.inscripto ? 'Ver →' : '🔒'}
-                                                    </span>
-                                                </button>
-                                            ))}
+                                            {modulo.lecciones.map((leccion) => {
+                                                // NUEVO: Verificamos si esta lección está en el set
+                                                const estaVista = leccionesVistas.has(leccion.id);
+
+                                                return (
+                                                    <button
+                                                        key={leccion.id}
+                                                        onClick={() => handleLeccionClick(leccion.id)}
+                                                        className="w-full border-t border-white/20 px-6 py-4 flex items-center justify-between hover:bg-ehl-dark/50 transition text-left"
+                                                    >
+                                                        <span className="font-montserrat text-white">
+                                                            {leccion.titulo}
+                                                        </span>
+                                                        <span className={`font-montserrat text-sm uppercase ${estaVista ? 'text-green-400 font-bold' : 'text-white/70'}`}>
+                                                            {curso.inscripto 
+                                                                ? (estaVista ? '✓ Vista' : 'Ver →') 
+                                                                : '🔒'}
+                                                        </span>
+                                                    </button>
+                                                );
+                                            })}
                                         </div>
                                     )}
                                 </div>

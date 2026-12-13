@@ -3,19 +3,13 @@ import axios from 'axios';
 
 // Creamos una instancia de axios con configuración base
 const api = axios.create({
-    // URL base de nuestra API Laravel (hardcodeada para pruebas locales)
-    baseURL: `https://ehl-backend-production.up.railway.app/api`,
+    // Usamos la variable de entorno. El || es un "fallback" por si falla en local.
+    baseURL: process.env.NEXT_PUBLIC_API_URL || 'https://ehl-backend-production.up.railway.app/api',
     headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
     },
 });
-/*
-Guarda Ivan!
-Estamos harcodeando
-baseURL: `http://localhost:8000/api`,
-baseURL: `https://ehl-backend-production.up.railway.app/api`,
-*/
 
 // Interceptor para agregar el token automáticamente
 api.interceptors.request.use((config) => {
