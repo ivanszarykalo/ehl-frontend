@@ -1,10 +1,17 @@
-// Importamos axios para hacer peticiones HTTP
 import axios from 'axios';
 
-// Creamos una instancia de axios con configuración base
+// Normalizamos la URL para que siempre termine en /api
+// (Funciona tanto si NEXT_PUBLIC_API_URL viene con /api como sin /api)
+const rawBaseUrl = (
+    process.env.NEXT_PUBLIC_API_URL || 'https://ehl-backend-production.up.railway.app'
+).replace(/\/$/, '');
+
+const baseURL = rawBaseUrl.endsWith('/api')
+    ? rawBaseUrl
+    : `${rawBaseUrl}/api`;
+
 const api = axios.create({
-    // Usamos la variable de entorno. El || es un "fallback" por si falla en local.
-    baseURL: process.env.NEXT_PUBLIC_API_URL || 'https://ehl-backend-production.up.railway.app/api',
+    baseURL,
     headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
