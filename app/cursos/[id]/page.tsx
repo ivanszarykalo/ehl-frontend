@@ -61,16 +61,11 @@ export default function CursoDetallePage() {
                 if (response.data.inscripto) {
                     api.get(`/cursos/${id}/progreso`)
                         .then(resProgreso => {
-                            // ESTO ES LO QUE VAMOS A MIRAR EN CONSOLA
-                            console.log("SHAPE PROGRESO:", resProgreso.data);
-                            
-                            // Asumimos un array. Puede que venga como [{leccion_id: 1, visto: true}] o [1, 2]
-                            // Lo mapeamos defensivamente:
                             const data = resProgreso.data;
-                            const idsVistos = Array.isArray(data) 
-                                ? data.map((item: any) => item.leccion_id || item.id || item) 
-                                : [];
-                            
+                            const idsVistos = (data.lecciones ?? [])
+                                .filter((l: any) => l.vista)
+                                .map((l: any) => l.id);
+
                             setLeccionesVistas(new Set(idsVistos));
                         })
                         .catch(err => console.error('Error al cargar progreso:', err));
@@ -291,7 +286,7 @@ export default function CursoDetallePage() {
                 {curso.inscripto && (
                     <div className="bg-ehl-light p-6 text-center">
                         <p className="font-montserrat text-ehl-dark">
-                            ✓ Ya estás inscripto en este curso. Podés acceder a todas las lecciones.
+                            ✓ Ya estás inscriptx en este curso. Podés acceder a todas las lecciones.
                         </p>
                     </div>
                 )}
